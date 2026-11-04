@@ -1,0 +1,33 @@
+{
+  "name": "betocampoy/champs-sdk-sicredi",
+  "description": "SDK PHP da Champs para a API de Cobrança do Sicredi: boleto tradicional e híbrido, comandos de instrução, conciliação e webhook. Sem regra de negócio de nenhuma aplicação.",
+  "type": "library",
+  "license": "MIT",
+  "keywords": ["sicredi", "boleto", "cobranca", "pix", "champs"],
+  "authors": [
+    {
+      "name": "Beto Campoy"
+    }
+  ],
+  "require": {
+    "php": ">=8.2",
+    "psr/cache": "^2.0 || ^3.0",
+    "symfony/http-client": "^6.4 || ^7.0"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^11.0",
+    "symfony/cache": "^6.4 || ^7.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "BetoCampoy\\Champs\\SicrediSdk\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "BetoCampoy\\Champs\\SicrediSdk\\Tests\\": "tests/"
+    }
+  },
+  "minimum-stability": "stable",
+  "prefer-stable": true
+}
