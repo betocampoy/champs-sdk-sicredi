@@ -16,9 +16,9 @@ cobrança, gestão de locations e CNAB.
 ## Requisitos
 
 - PHP >= 8.2
-- `symfony/http-client` ^6.4 ou ^7 e `psr/cache` ^2 ou ^3
+- `symfony/http-client` ^6.4 ou ^7, `psr/cache` ^2 ou ^3 e `betocampoy/champs-certificate` ^1.0
 - Cobrança: `x-api-key`, código do beneficiário, cooperativa, posto e código de acesso
-- Pix: Client ID, Client Secret, certificado e chave privada em PEM, e chave Pix
+- Pix: Client ID, Client Secret, certificado e chave privada (num PFX ou em PEM), e chave Pix
 
 Cada API tem sua própria contratação. Veja [Como obter as credenciais](#como-obter-as-credenciais).
 
@@ -145,6 +145,38 @@ $pix->consultarCobranca($txid)->isPaga();
 
 Cobrança com vencimento: `criarCobrancaVencimento($txid, new NovaCobrancaVencimento(...))`.
 
+### Certificado guardado no banco
+
+Com várias contas, guarde o certificado no banco com o champs-certificate, como o champs-fiscal faz,
+em vez de manter arquivos no servidor. O champs-certificate trabalha com PFX, e o Sicredi entrega o
+certificado, a chave e a cadeia em arquivos separados. Junte os três num PFX, uma vez:
+
+```bash
+openssl pkcs12 -export -out sicredi-pix.pfx -inkey APLICACAO.key -in certificado.cer \
+  -certfile CadeiaCompletaSicredi.cer
+```
+
+O `.cer` precisa estar em PEM (começa com `-----BEGIN CERTIFICATE-----`). Se estiver em DER, converta
+antes com `openssl x509 -inform der -in certificado.cer -out certificado.pem`. Depois de importar o
+PFX, os arquivos podem ser apagados.
+
+Na chamada, abra o certificado e passe para `fromCertificate()`:
+
+```php
+$aberto = (new CertificateOpener())->open($storedCertificateData);
+$pix = SicrediPixClient::create(
+    PixCredentials::fromCertificate($aberto, $clientId, $clientSecret, PixCredentials::HOST_HOMOLOGACAO),
+    new Psr6TokenStore($cache),
+);
+```
+
+O SDK grava o certificado e a chave em arquivos temporários, porque o cURL só os lê de arquivo, e os
+apaga quando as credenciais são destruídas. A chave é conferida contra o certificado antes da
+primeira chamada.
+
+O documento que o champs-certificate lê do certificado do Sicredi é o CNPJ informado como
+**parceiro** no CSR, que pode não ser o da conta. Não o compare com o CNPJ do tenant.
+
 ### Conciliação de Pix
 
 As consultas usam UTC. `Periodo::diaEmBrasilia()` já monta o dia de Brasília:
@@ -175,7 +207,17 @@ $pix->solicitarDevolucao($endToEndId, 'DEV0001', '10.00');
 
 O padrão é `PixCredentials::ESCOPOS_PADRAO`. Se a credencial não tiver um dos escopos, **o token
 falha com 400**: passe em `$escopos` só os da sua modalidade. A devolução exige `pix.write`, que
-está no OpenAPI, mas não na lista de escopos do guia do Sicredi.
+está no OpenAPI, mas não na lista de escopos do guia do Sicredi. Em homologação, os escopos podem
+levar até 48 horas para serem liberados depois de gerar a credencial.
+
+### Homologação
+
+Use `PixCredentials::HOST_HOMOLOGACAO` com uma credencial própria desse ambiente, gerada no Internet
+Banking. A credencial do portal é só de produção, e chave Pix aleatória não vale entre ambientes.
+
+Para concluir a homologação, a cartilha do Sicredi pede 3 QR Codes válidos por mais de 48 horas,
+de R$ 10,00 a R$ 100,00. `php examples/homologacao_pix.php evidencia` gera os códigos e mostra para
+onde enviá-los.
 
 ## Webhooks
 
@@ -271,10 +313,12 @@ Dados inválidos antes de chamar a API lançam `\InvalidArgumentException`.
 1. Peça a adesão à API Pix à cooperativa e guarde o ID de Adesão enviado por e-mail.
 2. Tenha uma chave Pix vinculada à conta.
 3. No Portal, abra o chamado "Acesso à API Pix" e informe o ID de Adesão.
-4. Registre o CSR e, depois da validação, baixe o certificado e a chave privada. Gere o Client ID e
-   o Client Secret.
-5. Para homologação, abra o chamado "Cadastro Ambiente Homologação API PIX". O host é informado pelo
-   Sicredi. Acompanhe o vencimento do certificado: vencido, ele interrompe a integração.
+4. Registre o CSR e, depois da validação, baixe o certificado, a cadeia completa e a chave privada.
+5. Para homologação, abra o chamado "Cadastro Ambiente Homologação API PIX". Depois, com perfil
+   Master no Internet Banking: Outros Serviços > Acesso API Pix > Gerar Credenciais. Copie o Client
+   ID e o Client Secret na hora, porque não dá para consultá-los depois.
+6. Para produção, gere a credencial no portal, a partir do certificado validado. Acompanhe o
+   vencimento do certificado: vencido, ele interrompe a integração.
 
 ## Pontos a validar
 
@@ -287,13 +331,16 @@ o Sicredi com credenciais válidas. `examples/homologacao_cobranca.php` e
 | Formato de `tipoJuros`, `tipoMulta` e `tipoDesconto` | O OpenAPI oficial diz `A - VALOR`; clientes da comunidade enviam `VALOR` | Roteiro de homologação. Se falhar, ajustar `Cobranca\Enum\TipoValor` |
 | Corpo do webhook de Cobrança | A doc não publica. O SDK exige só `nossoNumero`; `movimento` e `idEventoWebhook` vêm de leitura de melhor esforço | Registrar o primeiro evento real (não há webhook no sandbox) |
 | `header` e `token` do contrato de webhook | Estão no guia, mas não no OpenAPI | Conferir na primeira contratação em produção |
-| Certificado de CA do Pix | A doc não cita. `PixCredentials` aceita `caFile`, caso a cadeia não seja reconhecida | Homologação Pix |
+| Certificado de CA do Pix | O guia lista a cadeia completa como item do mTLS. `PixCredentials` aceita `caFile`; falta confirmar se o cliente precisa dela | Homologação Pix |
+| Versão da cobrança imediata | O guia e a collection usam `/api/v3/cob`, e a cartilha, `/api/v2/cob`. O padrão segue em `v2` até o teste | `examples/homologacao_pix.php` testa as duas. Depois, fixar `$versaoCobranca` |
+| Fuso nas consultas | O guia manda subtrair 3 horas; o SDK converte 00:00 de Brasília em 03:00Z | Conferir com um Pix perto da meia-noite |
 
 ## Fontes
 
 Documentação oficial do Sicredi, consultada em 03/11/2026:
 [Cobrança](https://developers.sicredi.com.br/public/docs/getting-started-billing) e
-[Pix](https://developers.sicredi.com.br/public/docs/getting-started-pix).
+[Pix](https://developers.sicredi.com.br/public/docs/getting-started-pix). No Pix, também o Guia
+Técnico v2.1 (07/07/2026), a collection do Postman e a cartilha de homologação, enviados pelo Sicredi.
 
 ## Testes
 

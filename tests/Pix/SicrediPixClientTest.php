@@ -100,15 +100,61 @@ final class SicrediPixClientTest extends TestCase
         self::assertSame('Bearer token-2', $this->http->lastCall()['options']['headers']['Authorization']);
     }
 
-    public function testHostDeHomologacaoInformadoPeloSicredi(): void
+    public function testHostDeHomologacao(): void
     {
         $this->respondToken();
         $this->http->respondJson(200, ['txid' => self::TXID]);
 
-        $this->client('https://homolog.exemplo.test/')->consultarCobranca(self::TXID);
+        $this->client(PixCredentials::HOST_HOMOLOGACAO . '/')->consultarCobranca(self::TXID);
 
-        self::assertSame('https://homolog.exemplo.test/oauth/token', $this->http->calls[0]['url']);
-        self::assertSame('https://homolog.exemplo.test/api/v2/cob/' . self::TXID, $this->http->lastCall()['url']);
+        self::assertSame('https://api-pix-h.sicredi.com.br/oauth/token', $this->http->calls[0]['url']);
+        self::assertSame('https://api-pix-h.sicredi.com.br/api/v2/cob/' . self::TXID, $this->http->lastCall()['url']);
+    }
+
+    public function testV3SoMudaCriarConsultarERevisarCobrancaImediata(): void
+    {
+        $this->respondToken();
+        $client = new SicrediPixClient(
+            new PixCredentials('cliente', 'segredo', '/c.pem', '/k.pem', versaoCobranca: 'v3'),
+            $this->http,
+            new InMemoryTokenStore(),
+            now: fn () => $this->agora,
+        );
+        $cobranca = ['txid' => self::TXID];
+        $pagina = ['cobs' => [], 'parametros' => ['paginacao' => ['paginaAtual' => 0, 'itensPorPagina' => 100, 'quantidadeDePaginas' => 1, 'quantidadeTotalDeItens' => 0]]];
+        $periodo = Periodo::diaEmBrasilia(new \DateTimeImmutable('2026-11-03'));
+        $url = fn (): string => strtok(substr($this->http->lastCall()['url'], strlen(PixCredentials::HOST_PRODUCAO)), '?');
+
+        $this->http->respondJson(201, $cobranca);
+        $client->criarCobranca(new NovaCobranca('chave', '1'));
+        self::assertSame('/api/v3/cob', $url());
+
+        $this->http->respondJson(201, $cobranca);
+        $client->criarCobranca(new NovaCobranca('chave', '1'), self::TXID);
+        self::assertSame('/api/v3/cob/' . self::TXID, $url());
+
+        $this->http->respondJson(200, $cobranca);
+        $client->consultarCobranca(self::TXID);
+        self::assertSame('/api/v3/cob/' . self::TXID, $url());
+
+        $this->http->respondJson(200, $cobranca);
+        $client->removerCobranca(self::TXID);
+        self::assertSame('/api/v3/cob/' . self::TXID, $url());
+
+        $this->http->respondJson(200, $pagina);
+        $client->listarCobrancas($periodo);
+        self::assertSame('/api/v2/cob', $url());
+
+        $this->http->respondJson(200, $cobranca);
+        $client->consultarCobrancaVencimento(self::TXID);
+        self::assertSame('/api/v2/cobv/' . self::TXID, $url());
+    }
+
+    public function testVersaoDeCobrancaInvalidaERecusada(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new PixCredentials('cliente', 'segredo', '/c.pem', '/k.pem', versaoCobranca: 'v9');
     }
 
     public function testCriaCobrancaComTxidTravandoOValorPorPadrao(): void

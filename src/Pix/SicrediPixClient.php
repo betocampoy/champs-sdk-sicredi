@@ -24,8 +24,9 @@ use BetoCampoy\Champs\SicrediSdk\Support\Documento;
 use BetoCampoy\Champs\SicrediSdk\Support\Valor;
 
 /**
- * Client da API Pix do Sicredi (padrão Bacen, `/api/v2`), para UMA conta. Toda
- * chamada, inclusive a do token, leva o certificado mTLS.
+ * Client da API Pix do Sicredi (padrão Bacen, `/api/v2`, com a cobrança imediata
+ * na versão de `PixCredentials::$versaoCobranca`), para UMA conta. Toda chamada,
+ * inclusive a do token, leva o certificado mTLS.
  *
  * ```php
  * $pix = SicrediPixClient::create($credenciais, new Psr6TokenStore($cache));
@@ -282,7 +283,7 @@ final class SicrediPixClient implements SicrediPixInterface
      */
     private function request(string $method, string $path, array $query = [], ?array $json = null): array
     {
-        $url = $this->credentials->host . self::API . $path;
+        $url = $this->credentials->host . $this->base($method, $path) . $path;
         $query = array_filter($query, static fn ($valor) => $valor !== null);
         if ($query !== []) {
             $url .= '?' . http_build_query($query);
@@ -305,6 +306,14 @@ final class SicrediPixClient implements SicrediPixInterface
         ResponseErrors::throwIfError($response);
 
         return $response;
+    }
+
+    /** A listagem de cobranças imediatas fica em `/api/v2` mesmo na collection, que usa v3 no resto. */
+    private function base(string $method, string $path): string
+    {
+        $cobrancaImediata = str_starts_with($path, '/cob/') || ($path === '/cob' && $method === 'POST');
+
+        return $cobrancaImediata ? '/api/' . $this->credentials->versaoCobranca : self::API;
     }
 
     private function comToken(array $options): array

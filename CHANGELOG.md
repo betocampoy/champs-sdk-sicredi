@@ -11,3 +11,10 @@
 - `NossoNumero` (geração e validação do dígito), `Txid` e `Periodo`.
 - `EventoCobranca` e `NotificacaoPix`, para ler os webhooks recebidos.
 - `FakeSicrediCobranca` e `FakeSicrediPix`, para os testes da aplicação.
+- `PixCredentials::HOST_HOMOLOGACAO` e `$versaoCobranca` (`v2` ou `v3`) para a cobrança imediata.
+- `PixCredentials::fromCertificate()`: certificado aberto pelo champs-certificate (guardado no
+  banco), gravado em arquivos temporários apagados ao fim. Nova dependência:
+  `betocampoy/champs-certificate` ^1.0.
+- `examples/homologacao_pix.php`: lê o certificado de um PFX, testa `/api/v2/cob` e `/api/v3/cob`,
+  aceita a cadeia de CA e os escopos por variável e, no modo `evidencia`, gera os 3 QR Codes pedidos
+  pelo Sicredi.
