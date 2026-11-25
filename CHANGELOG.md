@@ -21,6 +21,8 @@
 - Listagens Pix (`listarPix`, `listarCobrancas`, `listarCobrancasVencimento`) limitam o `fim` do
   período ao momento atual: o Sicredi recusa `fim` no futuro (400 "(fim)"), o que quebrava a
   consulta do dia de hoje (`Periodo::diaEmBrasilia`).
+- `FakeSicrediPix` grava `calendario.criacao` em UTC com `Z`, como o Sicredi devolve: com o fuso
+  local, a aplicação não percebia que precisa converter o horário antes de gravar.
 - `examples/homologacao_pix.php`: lê o certificado de um PFX, testa `/api/v2/cob` e `/api/v3/cob`,
   aceita a cadeia de CA e os escopos por variável e, no modo `evidencia`, gera os 3 QR Codes pedidos
   pelo Sicredi.

@@ -223,7 +223,8 @@ final class FakeSicrediPix implements SicrediPixInterface
         $corpo['txid'] = $txid;
         $corpo['revisao'] = 0;
         $corpo['status'] = StatusCobranca::ATIVA->value;
-        $corpo['calendario']['criacao'] = date(\DATE_ATOM);
+        // Como o Sicredi devolve: UTC com "Z" (homologação real, 2026-11-25), não o fuso local.
+        $corpo['calendario']['criacao'] = gmdate('Y-m-d\TH:i:s\Z');
         $corpo['pixCopiaECola'] = '00020101fake' . $txid;
         $this->cobrancas[$txid] = $corpo;
 
