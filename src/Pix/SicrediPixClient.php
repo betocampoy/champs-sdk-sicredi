@@ -245,9 +245,13 @@ final class SicrediPixClient implements SicrediPixInterface
             throw new \InvalidArgumentException('Página deve ser >= 0 e itens por página de 1 a 1000.');
         }
 
+        // O Sicredi recusa `fim` no futuro (400 "... semanticamente errada. (fim)"), o que quebraria a
+        // consulta do dia de hoje: o fim vai limitado ao momento atual.
+        $agora = new \DateTimeImmutable();
+
         return [
             'inicio' => Periodo::formatar($periodo->inicio),
-            'fim' => Periodo::formatar($periodo->fim),
+            'fim' => Periodo::formatar(min($periodo->fim, $agora)),
             'paginacao.paginaAtual' => $pagina,
             'paginacao.itensPorPagina' => $itensPorPagina,
         ];

@@ -269,6 +269,23 @@ final class SicrediPixClientTest extends TestCase
         self::assertTrue($pagina->temProxima());
     }
 
+    /** Homologação real (2026-11-25): o dia de hoje, com fim às 02:59:59Z de amanhã, voltava 400 "(fim)". */
+    public function testFimNoFuturoVaiLimitadoAoMomentoAtual(): void
+    {
+        $this->respondToken();
+        $this->http->respondJson(200, ['parametros' => ['paginacao' => ['paginaAtual' => 0, 'quantidadeDePaginas' => 0, 'quantidadeTotalDeItens' => 0]], 'pix' => []]);
+
+        $antes = time();
+        $hoje = Periodo::diaEmBrasilia(new \DateTimeImmutable());
+        $this->client()->listarPix($hoje);
+
+        parse_str((string) parse_url($this->http->lastCall()['url'], PHP_URL_QUERY), $query);
+        self::assertSame(Periodo::formatar($hoje->inicio), $query['inicio']);
+        $fim = (new \DateTimeImmutable($query['fim']))->getTimestamp();
+        self::assertGreaterThanOrEqual($antes, $fim);
+        self::assertLessThanOrEqual(time(), $fim);
+    }
+
     public function testListaCobrancasComFiltroDeStatus(): void
     {
         $this->respondToken();

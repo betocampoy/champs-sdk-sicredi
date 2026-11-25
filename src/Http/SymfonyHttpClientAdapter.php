@@ -12,14 +12,25 @@ use Symfony\Contracts\HttpClient\HttpClientInterface as SymfonyHttpClient;
 
 final class SymfonyHttpClientAdapter implements HttpClientAdapterInterface
 {
-    public function __construct(private ?SymfonyHttpClient $client = null) {}
+    /**
+     * O firewall da borda do Sicredi (homologação do Pix, 2026-11-09) devolve "Access Denied" em HTML
+     * para o User-Agent padrão do Symfony ("Symfony HttpClient (Curl)"), antes do mTLS e das
+     * credenciais: parece erro de certificado, mas não é. Com um User-Agent próprio, a chamada chega
+     * à API.
+     */
+    public const USER_AGENT = 'champs-sdk-sicredi/0.1 (+https://github.com/betocampoy/champs-sdk-sicredi)';
+
+    public function __construct(
+        private ?SymfonyHttpClient $client = null,
+        private readonly string $userAgent = self::USER_AGENT,
+    ) {}
 
     public function request(string $method, string $url, array $options = []): array
     {
         $client = $this->client ??= HttpClient::create();
 
         $requestOptions = [
-            'headers' => $options['headers'] ?? [],
+            'headers' => ($options['headers'] ?? []) + ['User-Agent' => $this->userAgent],
             'timeout' => $options['timeout'] ?? 30,
         ];
         if (array_key_exists('json', $options)) {

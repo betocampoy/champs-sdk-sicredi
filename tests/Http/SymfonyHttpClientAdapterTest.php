@@ -50,6 +50,22 @@ final class SymfonyHttpClientAdapterTest extends TestCase
         self::assertSame('/ca.pem', $recebido['cafile']);
     }
 
+    /** O firewall do Sicredi bloqueia o User-Agent padrão do Symfony com um 403 que parece erro de mTLS. */
+    public function testEnviaUserAgentProprioEmVezDoPadraoDoSymfony(): void
+    {
+        $recebido = [];
+        $adapter = new SymfonyHttpClientAdapter(new MockHttpClient(function (string $method, string $url, array $options) use (&$recebido) {
+            $recebido = $options['normalized_headers']['user-agent'] ?? [];
+
+            return new MockResponse('{}', ['http_code' => 200]);
+        }));
+
+        $adapter->request('GET', 'https://api.test/cob');
+
+        self::assertSame(['User-Agent: ' . SymfonyHttpClientAdapter::USER_AGENT], $recebido);
+        self::assertStringNotContainsString('Symfony', SymfonyHttpClientAdapter::USER_AGENT);
+    }
+
     public function testErroHttpNaoViraExcecaoNoAdapter(): void
     {
         $adapter = new SymfonyHttpClientAdapter(new MockHttpClient(new MockResponse('{"error":"x"}', ['http_code' => 422])));

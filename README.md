@@ -289,16 +289,20 @@ $corpoDoWebhook = $fakePix->simularPagamento($txid);
 |---|---|
 | `ValidationException` | 400: campo inválido. No Pix, também escopo não habilitado |
 | `AuthenticationException` | 401, depois de uma nova tentativa com outro token |
-| `ForbiddenException` | 403. No Pix: certificado e chave não correspondem, arquivo DER sem conversão para PEM ou thumbprint diferente |
+| `ForbiddenException` | 403. No Pix há dois: página HTML "Access Denied" da borda (mTLS recusado: certificado e chave não correspondem, DER sem conversão para PEM) e JSON `AcessoNegado` (já passou do certificado: Client ID/Secret errado ou de outro ambiente) |
 | `NotFoundException` | 404 |
 | `BusinessRuleException` | 422: ex.: título já liquidado |
-| `RateLimitException` | 429 |
+| `RateLimitException` | 429. No Pix, "Limite de falhas excedido": falhas de autenticação repetidas bloqueiam por alguns minutos |
 | `ApiException` | Base das anteriores e demais respostas de erro, com `getHttpStatus()` e `getResponseBody()` |
 | `TransportException` | Rede, timeout, DNS ou TLS: **a operação pode ter sido concluída** |
 | `UnsupportedInSandboxException` | Webhook ou consulta v2 de Cobrança no sandbox |
 | `InvalidWebhookException` | Corpo de webhook que não pôde ser lido |
 
 Dados inválidos antes de chamar a API lançam `\InvalidArgumentException`.
+
+**User-Agent:** a borda do Sicredi bloqueia o User-Agent padrão do Symfony ("Symfony HttpClient
+(Curl)") com a mesma página "Access Denied" do mTLS. O `SymfonyHttpClientAdapter` envia
+`champs-sdk-sicredi/...`; um adapter próprio precisa mandar um User-Agent que não seja o do Symfony.
 
 ## Como obter as credenciais
 

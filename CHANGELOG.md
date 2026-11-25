@@ -15,6 +15,12 @@
 - `PixCredentials::fromCertificate()`: certificado aberto pelo champs-certificate (guardado no
   banco), gravado em arquivos temporários apagados ao fim. Nova dependência:
   `betocampoy/champs-certificate` ^1.0.
+- `SymfonyHttpClientAdapter` envia o User-Agent `champs-sdk-sicredi/...`: o firewall da borda do
+  Sicredi responde "Access Denied" (HTML, 403) ao User-Agent padrão do Symfony, o que parecia erro
+  de mTLS. Configurável no construtor.
+- Listagens Pix (`listarPix`, `listarCobrancas`, `listarCobrancasVencimento`) limitam o `fim` do
+  período ao momento atual: o Sicredi recusa `fim` no futuro (400 "(fim)"), o que quebrava a
+  consulta do dia de hoje (`Periodo::diaEmBrasilia`).
 - `examples/homologacao_pix.php`: lê o certificado de um PFX, testa `/api/v2/cob` e `/api/v3/cob`,
   aceita a cadeia de CA e os escopos por variável e, no modo `evidencia`, gera os 3 QR Codes pedidos
   pelo Sicredi.
