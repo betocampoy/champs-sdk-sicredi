@@ -28,10 +28,18 @@ interface SicrediCobrancaInterface
     /**
      * Títulos já cadastrados, para evitar duplicidade. Informe exatamente um dos
      * dois parâmetros. O Sicredi só busca títulos emitidos há menos de 48 horas.
+     * Só em Produção: o sandbox não tem o recurso (404 "No static resource v1/boletos/cadastrados")
+     * e o SDK lança UnsupportedInSandboxException.
      *
      * @return list<TituloCadastrado> vazia quando não encontra
      */
     public function buscarTitulos(?string $idTituloEmpresa = null, ?string $seuNumero = null): array;
+
+    /**
+     * Só autentica (token novo ou o do cache), sem consultar nada: o "testar conexão". Credencial
+     * recusada lança AuthenticationException. Funciona nos dois ambientes.
+     */
+    public function autenticar(): void;
 
     /** @return string bytes do PDF. Não recalcula encargos alterados via API. */
     public function imprimirBoleto(string $linhaDigitavel): string;

@@ -87,6 +87,8 @@ final class SicrediCobrancaClient implements SicrediCobrancaInterface
         if (($idTituloEmpresa === null) === ($seuNumero === null)) {
             throw new \InvalidArgumentException('Informe exatamente um: idTituloEmpresa ou seuNumero.');
         }
+        // Visto no sandbox em 2026-11-26: 404 "No static resource v1/boletos/cadastrados".
+        $this->exigirProducao('A busca de títulos cadastrados');
 
         try {
             $response = $this->request('GET', self::BOLETOS . '/cadastrados', query: [
@@ -102,6 +104,11 @@ final class SicrediCobrancaClient implements SicrediCobrancaInterface
             static fn (array $item) => TituloCadastrado::fromArray($item),
             array_filter(ResponseErrors::decode($response), 'is_array'),
         ));
+    }
+
+    public function autenticar(): void
+    {
+        $this->tokens->accessToken();
     }
 
     public function imprimirBoleto(string $linhaDigitavel): string

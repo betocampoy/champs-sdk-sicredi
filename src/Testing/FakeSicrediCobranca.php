@@ -81,6 +81,14 @@ final class FakeSicrediCobranca implements SicrediCobrancaInterface
         return $this->consultarBoleto($nossoNumero);
     }
 
+    /** Quantas vezes `autenticar()` foi chamado (o "testar conexão" da aplicação). */
+    public int $autenticacoes = 0;
+
+    public function autenticar(): void
+    {
+        ++$this->autenticacoes;
+    }
+
     public function buscarTitulos(?string $idTituloEmpresa = null, ?string $seuNumero = null): array
     {
         if (($idTituloEmpresa === null) === ($seuNumero === null)) {

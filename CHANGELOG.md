@@ -1,6 +1,6 @@
 # Changelog
 
-## [Não publicado]
+## [0.1.0] - 2026-11-26
 
 ### Adicionado
 - `SicrediCobrancaClient`: API de Cobrança v3.9.1. Cadastro de boleto tradicional, híbrido e com
@@ -23,6 +23,10 @@
   consulta do dia de hoje (`Periodo::diaEmBrasilia`).
 - `FakeSicrediPix` grava `calendario.criacao` em UTC com `Z`, como o Sicredi devolve: com o fuso
   local, a aplicação não percebia que precisa converter o horário antes de gravar.
+- `SicrediCobrancaInterface::autenticar()`: só pede o token (o "testar conexão" da aplicação), sem
+  depender de um recurso de consulta. `FakeSicrediCobranca` conta as chamadas em `$autenticacoes`.
+- `buscarTitulos()` lança `UnsupportedInSandboxException` no sandbox: o recurso não existe lá (404
+  "No static resource v1/boletos/cadastrados", visto em 2026-11-26).
 - `examples/homologacao_pix.php`: lê o certificado de um PFX, testa `/api/v2/cob` e `/api/v3/cob`,
   aceita a cadeia de CA e os escopos por variável e, no modo `evidencia`, gera os 3 QR Codes pedidos
   pelo Sicredi.

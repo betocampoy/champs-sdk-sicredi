@@ -359,9 +359,18 @@ final class SicrediCobrancaClientTest extends TestCase
         self::assertStringEndsWith('/boletos/pdf?linhaDigitavel=' . $linha, $this->http->lastCall()['url']);
     }
 
+    public function testAutenticarSoPedeOTokenNosDoisAmbientes(): void
+    {
+        $this->respondToken();
+        $this->client()->autenticar();
+
+        self::assertCount(1, $this->http->calls);
+        self::assertStringContainsString('/sb/auth/openapi/token', $this->http->lastCall()['url']);
+    }
+
     public function testBuscarTitulosExigeUmParametroETrata404ComoVazio(): void
     {
-        $client = $this->client();
+        $client = $this->client(Ambiente::PRODUCAO);
         $this->respondToken();
         $this->http->respondJson(404, ['message' => 'nao encontrado']);
         self::assertSame([], $client->buscarTitulos(seuNumero: 'NF1'));
@@ -403,7 +412,7 @@ final class SicrediCobrancaClientTest extends TestCase
         self::assertTrue($pagina->temProxima());
     }
 
-    public function testWebhookEConsultaV2SaoRecusadosNoSandboxSemChamarARede(): void
+    public function testWebhookConsultaV2EBuscaDeTitulosSaoRecusadosNoSandboxSemChamarARede(): void
     {
         $client = $this->client();
         $chamadas = [
@@ -411,6 +420,8 @@ final class SicrediCobrancaClientTest extends TestCase
             fn () => $client->listarContratosWebhook(),
             fn () => $client->alterarContratoWebhook('1', new DadosContratoWebhook('https://app.test/webhook')),
             fn () => $client->consultarBoletoComDataMovimento(self::NOSSO_NUMERO),
+            // Visto no sandbox real em 2026-11-26: 404 "No static resource v1/boletos/cadastrados".
+            fn () => $client->buscarTitulos(seuNumero: 'NF1'),
         ];
 
         foreach ($chamadas as $chamada) {

@@ -104,13 +104,21 @@ v2, com a data contábil de liquidações em fim de semana).
 | Protesto e negativação automáticos juntos, ou sem endereço do pagador | Recusado |
 | Desconto antecipado com escalonado | Recusado |
 | Texto acima do limite (ex.: nome do pagador com mais de 40 caracteres) | Recusado: abreviar é decisão da aplicação |
-| Webhook ou consulta v2 no sandbox | `UnsupportedInSandboxException`: só existem em Produção |
+| Webhook, consulta v2 ou busca de títulos (`buscarTitulos`) no sandbox | `UnsupportedInSandboxException`: só existem em Produção |
+
+Para testar a credencial sem depender de nenhum recurso de consulta: `$cobranca->autenticar()` (só
+pede o token; funciona nos dois ambientes).
+
+**Atenção no sandbox:** `consultarBoleto()` devolve sempre o mesmo boleto de exemplo, seja qual for o
+nosso número pedido (seuNumero `MOCKDDA`, situação `LIQUIDADO`, liquidado em 2021). Antes de dar
+baixa, confira se `nossoNumero` (e `seuNumero`) da resposta são os do título consultado: sem essa
+conferência, qualquer boleto emitido no sandbox parece pago. A conferência vale também em produção.
 
 ### Não duplicar boleto
 
 O SDK **nunca repete** um cadastro depois de falha de rede, porque o título pode ter sido registrado.
 Em uma `TransportException`, confira com `buscarTitulos(seuNumero: ...)` antes de reenviar. O Sicredi
-só encontra títulos emitidos há menos de 48 horas.
+só encontra títulos emitidos há menos de 48 horas. No sandbox essa busca não existe.
 
 ### Nosso Número
 
@@ -295,7 +303,7 @@ $corpoDoWebhook = $fakePix->simularPagamento($txid);
 | `RateLimitException` | 429. No Pix, "Limite de falhas excedido": falhas de autenticação repetidas bloqueiam por alguns minutos |
 | `ApiException` | Base das anteriores e demais respostas de erro, com `getHttpStatus()` e `getResponseBody()` |
 | `TransportException` | Rede, timeout, DNS ou TLS: **a operação pode ter sido concluída** |
-| `UnsupportedInSandboxException` | Webhook ou consulta v2 de Cobrança no sandbox |
+| `UnsupportedInSandboxException` | Webhook, consulta v2 ou busca de títulos de Cobrança no sandbox |
 | `InvalidWebhookException` | Corpo de webhook que não pôde ser lido |
 
 Dados inválidos antes de chamar a API lançam `\InvalidArgumentException`.
