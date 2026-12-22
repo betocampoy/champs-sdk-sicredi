@@ -290,7 +290,7 @@ final class SicrediCobrancaClientTest extends TestCase
         self::assertFalse($boleto->isLiquidado());
     }
 
-    public function testComandoDeBaixaLevaBeneficiarioNoHeaderESemCorpo(): void
+    public function testComandoDeBaixaLevaBeneficiarioNoHeaderECorpoVazio(): void
     {
         $this->respondToken();
         $this->http->respondJson(202, ['transactionId' => 'abc', 'statusComando' => 'MOVIMENTO_ENVIADO', 'tipoMensagem' => 'BAIXA']);
@@ -301,7 +301,7 @@ final class SicrediCobrancaClientTest extends TestCase
         self::assertSame('PATCH', $chamada['method']);
         self::assertStringEndsWith('/cobranca/boleto/v1/boletos/251006142/baixa', $chamada['url']);
         self::assertSame('12345', $chamada['options']['headers']['codigoBeneficiario']);
-        self::assertArrayNotHasKey('json', $chamada['options']);
+        self::assertSame('{}', json_encode($chamada['options']['json']), 'sem corpo o Sicredi responde 400');
         self::assertSame('MOVIMENTO_ENVIADO', $aceito->statusComando);
     }
 

@@ -304,7 +304,8 @@ final class SicrediCobrancaClient implements SicrediCobrancaInterface
         $response = $this->request(
             'PATCH',
             self::BOLETOS . '/' . self::nossoNumero($nossoNumero) . '/' . $acao,
-            json: $corpo,
+            // Sem corpo o Sicredi responde 400 sem detalhe (baixa em produção, 2026-12-22): vai `{}`.
+            json: $corpo ?? new \stdClass(),
             headers: ['codigoBeneficiario' => $this->credentials->codigoBeneficiario],
         );
 

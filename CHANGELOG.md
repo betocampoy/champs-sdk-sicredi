@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.1] - 2026-12-22
+
+### Corrigido
+- Comandos de instrução sem corpo (`baixarBoleto`, `cancelarAbatimento`, `sustarProtestoEBaixar`, ...)
+  enviam `{}`: sem corpo o Sicredi respondia 400 sem detalhe (visto na primeira baixa em produção).
+
 ## [0.1.0] - 2026-11-26
 
 ### Adicionado
